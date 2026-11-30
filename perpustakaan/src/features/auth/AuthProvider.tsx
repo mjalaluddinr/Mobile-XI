@@ -47,7 +47,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const activeUserId = useRef<string | null>(null);
   const authEventReceived = useRef(false);
 
-  const loadProfile = useCallback(async (userId: string, request: number) => {
+  const loadProfile = useCallback(async (userId: string, request: number, authEmail?: string | null) => {
     try {
       const { data, error } = await supabase
         .from("users")
@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         firstname: data.firstname,
         lastname: data.lastname,
         username: data.username,
-        email: data.email,
+        email: authEmail || data.email,
         isadmin: data.isadmin,
       });
       setProfileError(null);
@@ -102,7 +102,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setProfileError(null);
       setLoading(true);
       setTimeout(() => {
-        void loadProfile(nextSession.user.id, request);
+        void loadProfile(nextSession.user.id, request, nextSession.user.email);
       }, 0);
     },
     [loadProfile],
@@ -112,11 +112,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let active = true;
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return;
       authEventReceived.current = true;
       if (nextSession && activeUserId.current === nextSession.user.id) {
         setSession(nextSession);
+        if (event === "USER_UPDATED") {
+          // Reload the database-backed profile after Auth confirms an email change.
+          const request = ++requestId.current;
+          setTimeout(() => {
+            void loadProfile(nextSession.user.id, request, nextSession.user.email);
+          }, 0);
+        }
         return;
       }
       applySession(nextSession);
@@ -137,13 +144,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       requestId.current += 1;
       subscription.unsubscribe();
     };
-  }, [applySession]);
+  }, [applySession, loadProfile]);
 
   const refreshProfile = useCallback(async () => {
     if (!session) return;
     const request = ++requestId.current;
     setLoading(true);
-    await loadProfile(session.user.id, request);
+    await loadProfile(session.user.id, request, session.user.email);
   }, [loadProfile, session]);
 
   const refreshSession = useCallback(async () => {

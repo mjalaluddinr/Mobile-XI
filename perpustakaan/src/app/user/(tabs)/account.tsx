@@ -21,6 +21,7 @@ const AccountPage = () => {
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
+    const nextEmail = email.trim().toLowerCase();
     if (!profile || !firstname.trim() || !lastname.trim() || username.trim().length < 3) {
       showFeedback({
         variant: "error",
@@ -29,52 +30,42 @@ const AccountPage = () => {
       });
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail) || nextEmail.length > 254) {
+      showFeedback({ variant: "error", title: "Email belum valid", message: "Periksa kembali alamat email." });
+      return;
+    }
     setBusy(true);
+    let profileSaved = false;
     try {
       await updateProfile(profile.id, {
         firstname: firstname.trim(),
         lastname: lastname.trim(),
         username: username.trim(),
       });
+      profileSaved = true;
+      const emailChanged = nextEmail !== profile.email.toLowerCase();
+      const emailResult = emailChanged ? await changeEmail(nextEmail) : null;
       await refreshProfile();
       showFeedback({
         variant: "success",
-        title: "Profil diperbarui",
-        message: "Perubahan profil berhasil disimpan.",
+        title: emailResult && emailResult.email?.toLowerCase() !== nextEmail
+          ? "Konfirmasi email"
+          : "Profil diperbarui",
+        message: emailResult && emailResult.email?.toLowerCase() !== nextEmail
+          ? `Profil tersimpan. Konfirmasi perubahan email melalui tautan yang dikirim ke ${nextEmail}.`
+          : "Perubahan profil dan email berhasil disimpan.",
       });
     } catch (cause) {
       showFeedback({
         variant: "error",
-        title: "Profil gagal diperbarui",
-        message: getErrorMessage(cause, "Coba lagi sebentar."),
+        title: profileSaved ? "Email gagal diperbarui" : "Profil gagal diperbarui",
+        message: profileSaved
+          ? `Data profil lain sudah tersimpan. ${getErrorMessage(cause, "Coba lagi sebentar.")}`
+          : getErrorMessage(cause, "Coba lagi sebentar."),
       });
     } finally {
       setBusy(false);
     }
-  };
-
-  const saveEmail = async () => {
-    const nextEmail = email.trim().toLowerCase();
-    if (!profile || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail) || nextEmail.length > 254) {
-      showFeedback({ variant: "error", title: "Email belum valid", message: "Periksa kembali alamat email." });
-      return;
-    }
-    if (nextEmail === profile.email.toLowerCase()) {
-      showFeedback({ variant: "success", title: "Email sudah sesuai", message: "Tidak ada perubahan email." });
-      return;
-    }
-    setBusy(true);
-    try {
-      const result = await changeEmail(nextEmail);
-      if (result.email?.toLowerCase() === nextEmail) {
-        await refreshProfile();
-        showFeedback({ variant: "success", title: "Email diperbarui", message: "Alamat email akun dan profil sudah diperbarui." });
-      } else {
-        showFeedback({ variant: "success", title: "Konfirmasi email", message: `Buka email konfirmasi yang dikirim ke ${nextEmail}. Email profil akan berubah setelah konfirmasi selesai.` });
-      }
-    } catch (cause) {
-      showFeedback({ variant: "error", title: "Email gagal diperbarui", message: getErrorMessage(cause, "Coba lagi sebentar.") });
-    } finally { setBusy(false); }
   };
 
   const updatePassword = async () => {
@@ -147,7 +138,6 @@ const AccountPage = () => {
       <View style={appStyles.card}>
         <Text style={appStyles.heading}>Profil</Text>
         <TextField label="Email" placeholder="Masukkan email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" maxLength={254} />
-        <PrimaryButton title="Simpan email" variant="secondary" onPress={() => void saveEmail()} loading={busy} />
         <TextField label="Nama depan" value={firstname} onChangeText={setFirstname} maxLength={60} />
         <TextField label="Nama belakang" value={lastname} onChangeText={setLastname} maxLength={60} />
         <TextField

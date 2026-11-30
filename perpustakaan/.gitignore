@@ -3,18 +3,40 @@
 # dependencies
 node_modules/
 
+# local environment and secrets (keep committed *.example templates)
+.env
+.env.*
+*.env
+!.env.example
+!.env.*.example
+!*.env.example
+!.env.sample
+!.env.*.sample
+!*.env.sample
+*.secret
+*.secrets
+*.credentials
+credentials.json
+service-account*.json
+*-service-account.json
+google-services.json
+GoogleService-Info.plist
+
 # Expo
 .expo/
 dist/
 web-build/
 expo-env.d.ts
+.expo-shared/
 
 # Native
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
+*.pfx
 *.key
 *.mobileprovision
 
@@ -30,17 +52,21 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# ASVS 13.3.1: keep local environment values out of source control
-.env
-.env*.local
-/supabase/functions/.env
-/supabase/functions/.env.*
+# Supabase local state and credentials
+/supabase/.temp/
+/supabase/.branches/
+.supabase/
 
 # typescript
 *.tsbuildinfo
 
-example
-
 # generated native folders
 /ios
 /android
+
+# generated outputs and local tooling state
+coverage/
+.nyc_output/
+.turbo/
+.eslintcache
+*.log
