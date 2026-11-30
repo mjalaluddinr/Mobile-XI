@@ -35,7 +35,8 @@ export const listMyBorrowings = async (userId: string) => {
        borrowing_details(detail_id, detail_quantity, detail_isreturned, detail_borrowed_at, detail_returned_at,
          books(book_id, book_name, book_img))`,
     )
-    .eq("borrowing_user_id", userId);
+    .eq("borrowing_user_id", userId)
+    .order("borrowing_created_at", { ascending: false, nullsFirst: false });
   if (!result.error) return result.data;
 
   // Older Supabase projects may not have applied the per-copy return migration yet.

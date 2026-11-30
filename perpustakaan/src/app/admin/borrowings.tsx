@@ -18,6 +18,9 @@ const formatDate = (value: string | null) => value
   : "Belum tersedia";
 const getBorrowingError = (cause: unknown, fallback: string) => {
   const code = getSupabaseErrorCode(cause);
+  if (code === "42702") {
+    return "Fungsi pengembalian satu buku di Supabase masih memakai versi lama. Jalankan 20261130170000_fix_partial_book_return.sql di SQL Editor.";
+  }
   if (["PGRST202", "PGRST204", "42703"].includes(code)) {
     return "Skema persetujuan dan tanggal belum diterapkan. Jalankan 20261130130000_borrowing_approval_and_dates.sql di Supabase SQL Editor.";
   }
@@ -55,7 +58,7 @@ const AdminBorrowingsPage = () => {
   const approve = async (borrowingId: string) => {
     const accepted = await confirm({
       title: "Konfirmasi peminjaman?",
-      message: "Status akan berubah menjadi dipinjam dan tanggal mulai pinjam dicatat hari ini.",
+      message: "Apakah Anda yakin mengonfirmasi peminjaman ini? Setelah dikonfirmasi, status menjadi dipinjam dan tanggal mulai pinjam dicatat hari ini.",
       confirmLabel: "Konfirmasi",
     });
     if (!accepted) return;
@@ -182,19 +185,19 @@ const AdminBorrowingsPage = () => {
                 <BookCover image={book?.book_img ?? ""} style={{ width: 58, height: 78, borderRadius: 8 }} />
                 <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: 5 }}>
                   <Text style={{ color: palette.navy, fontWeight: "800" }} numberOfLines={2}>{book?.book_name ?? "Buku"}</Text>
-                  <Text style={appStyles.muted}>{detail.detail_quantity} eksemplar</Text>
-                  <Text style={appStyles.muted}>{detail.detail_isreturned
-                    ? `Dikembalikan ${formatDate(detail.detail_returned_at)}`
-                    : waiting ? "Menunggu konfirmasi" : `Dipinjam sejak ${formatDate(detail.detail_borrowed_at ?? borrowing.borrowing_approved_at)}`}</Text>
-                  {loaned && !detail.detail_isreturned ? <PrimaryButton title="Konfirmasi kembali" loading={processingId === detail.detail_id} disabled={Boolean(processingId)} onPress={() => void markOneReturned(borrowing.borrowing_id, detail.detail_id)} style={{ minHeight: 38, alignSelf: "flex-start", paddingHorizontal: 12, borderRadius: 12 }} /> : null}
+                  <Text style={appStyles.muted}>{detail.detail_quantity} buku</Text>
+                  {detail.detail_isreturned
+                    ? <Text style={[appStyles.muted, { color: "#000000" }]}>Tanggal kembali: {formatDate(detail.detail_returned_at)}</Text>
+                    : waiting ? <Text style={appStyles.muted}>Menunggu konfirmasi</Text> : null}
+                  {loaned && !detail.detail_isreturned ? <PrimaryButton title="Konfirmasi kembali" loading={processingId === detail.detail_id} disabled={Boolean(processingId)} onPress={() => void markOneReturned(borrowing.borrowing_id, detail.detail_id)} style={{ minHeight: 38, alignSelf: "flex-end", paddingHorizontal: 12, borderRadius: 12 }} /> : null}
                 </View>
               </View>;
             })}
           </View>
-          <Text style={appStyles.muted}>{returnedCount} dari {totalCount} eksemplar sudah kembali</Text>
+          {!waiting ? <Text style={appStyles.muted}>{returnedCount} dari {totalCount} buku sudah kembali</Text> : null}
           {borrowing.borrowing_notes ? <Text style={{ color: palette.text, lineHeight: 20 }}>Catatan: {borrowing.borrowing_notes}</Text> : null}
-          {waiting ? <PrimaryButton title="Konfirmasi peminjaman" loading={processingId === borrowing.borrowing_id} disabled={Boolean(processingId)} onPress={() => void approve(borrowing.borrowing_id)} style={{ minHeight: 42, alignSelf: "flex-start", paddingHorizontal: 14, borderRadius: 12 }} /> : null}
-          {loaned && pendingDetails.length > 1 ? <PrimaryButton title="Konfirmasi semua kembali" variant="secondary" loading={processingId === borrowing.borrowing_id} disabled={Boolean(processingId)} onPress={() => void markAllReturned(borrowing.borrowing_id)} style={{ minHeight: 42, alignSelf: "flex-start", paddingHorizontal: 14, borderRadius: 12 }} /> : null}
+          {waiting ? <PrimaryButton title="Konfirmasi peminjaman" loading={processingId === borrowing.borrowing_id} disabled={Boolean(processingId)} onPress={() => void approve(borrowing.borrowing_id)} style={{ minHeight: 42, alignSelf: "flex-end", paddingHorizontal: 14, borderRadius: 12 }} /> : null}
+          {loaned && pendingDetails.length > 1 ? <PrimaryButton title="Konfirmasi semua kembali" variant="secondary" loading={processingId === borrowing.borrowing_id} disabled={Boolean(processingId)} onPress={() => void markAllReturned(borrowing.borrowing_id)} style={{ minHeight: 42, alignSelf: "flex-end", paddingHorizontal: 14, borderRadius: 12 }} /> : null}
         </View>;
       }}
     />

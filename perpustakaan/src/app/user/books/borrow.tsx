@@ -123,7 +123,7 @@ const BorrowPage = () => {
     <Page topSafeArea={false}>
       <View style={{ gap: 8 }}>
         <Text style={appStyles.title}>Konfirmasi peminjaman</Text>
-        <Text style={appStyles.subtitle}>Pilih satu atau beberapa buku. Maksimal {MAX_COPIES} eksemplar dalam satu pengajuan.</Text>
+        <Text style={appStyles.subtitle}>Pilih satu atau beberapa buku. Maksimal {MAX_COPIES} buku dalam satu pengajuan.</Text>
       </View>
       <View style={[appStyles.card, { backgroundColor: palette.surfaceAlt }]}>
         {selected.map(({ book, quantity }) => (
@@ -142,7 +142,7 @@ const BorrowPage = () => {
           </View>
         ))}
         <Text style={appStyles.muted}>Peminjam: {profile?.firstname} {profile?.lastname}</Text>
-        <Text style={{ color: palette.primary, fontWeight: "800" }}>Total {totalCopies} eksemplar</Text>
+        <Text style={{ color: palette.primary, fontWeight: "800" }}>Total {totalCopies} buku</Text>
       </View>
       <PrimaryButton title="Tambah buku" variant="secondary" onPress={() => setPickerOpen(true)} disabled={totalCopies >= MAX_COPIES} />
       <TextField label="Catatan untuk petugas" hint="(Opsional)" value={notes} onChangeText={setNotes} multiline maxLength={500} style={appStyles.inputArea} placeholder="Tulis catatan untuk petugas" />
@@ -167,7 +167,7 @@ const BorrowPage = () => {
                 <View style={{ flex: 1, minWidth: 0, gap: 5 }}>
                   <Text style={appStyles.heading} numberOfLines={2}>{item.book_name}</Text>
                   <Text style={appStyles.muted} numberOfLines={1}>{firstRelation(item.authors)?.author_name ?? "Penulis belum diisi"} · Stok {item.book_stock}{current ? ` · Dipilih ${current.quantity}` : ""}</Text>
-                  <Text style={{ color: palette.primary, fontWeight: "800" }}>{current ? "Tambah satu eksemplar" : "Tambahkan ke pengajuan"}</Text>
+                  <Text style={{ color: palette.primary, fontWeight: "800" }}>{current ? "Tambah satu buku" : "Tambahkan ke pengajuan"}</Text>
                 </View>
               </Pressable>;
             }}

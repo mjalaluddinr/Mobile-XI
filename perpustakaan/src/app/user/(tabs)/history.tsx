@@ -85,41 +85,58 @@ const HistoryPage = () => {
           if (group) group.details.push(detail);
           else bookGroups.set(key, { book, details: [detail] });
         }
-        const returnedCount = details.filter((detail) => detail.detail_isreturned).reduce((sum, detail) => sum + detail.detail_quantity, 0);
-        const pendingCount = details.filter((detail) => !detail.detail_isreturned).reduce((sum, detail) => sum + detail.detail_quantity, 0);
-        const status = borrowing.borrowing_status === "pending"
-          ? "Menunggu"
-          : borrowing.borrowing_status === "returned" || pendingCount === 0
-            ? "Dikembalikan"
-            : returnedCount > 0 ? "Sebagian dikembalikan" : "Dipinjam";
-        const statusColor = status === "Menunggu" ? palette.warningText : status === "Dikembalikan" ? palette.successText : palette.primary;
-        const statusBg = status === "Menunggu" ? palette.warningBackground : status === "Dikembalikan" ? palette.successBackground : palette.primaryLight;
-
         return <View style={appStyles.card}>
           <View style={appStyles.sectionRow}>
             <Text style={[appStyles.heading, { flex: 1 }]}>Pengajuan buku</Text>
-            <View style={[appStyles.pill, { backgroundColor: statusBg }]}>
-              <Text style={[appStyles.pillText, { color: statusColor }]}>{status}</Text>
-            </View>
           </View>
-          <Text style={appStyles.muted}>Diajukan: {formatDate(borrowing.borrowing_created_at)}</Text>
-          {borrowing.borrowing_approved_at ? <Text style={appStyles.muted}>Mulai dipinjam: {formatDate(borrowing.borrowing_approved_at)}</Text> : null}
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={appStyles.muted}>Diajukan</Text>
+              <Text style={[appStyles.muted, { color: palette.text }]}>{formatDate(borrowing.borrowing_created_at)}</Text>
+            </View>
+            {borrowing.borrowing_approved_at ? <View style={{ flex: 1, alignItems: "flex-end", gap: 2 }}>
+              <Text style={appStyles.muted}>Mulai dipinjam</Text>
+              <Text style={[appStyles.muted, { color: palette.text, textAlign: "right" }]}>{formatDate(borrowing.borrowing_approved_at)}</Text>
+            </View> : null}
+          </View>
           <View style={{ gap: 10 }}>
             {Array.from(bookGroups, ([key, group]) => {
               const copies = group.details;
               const totalCopies = copies.reduce((sum, detail) => sum + detail.detail_quantity, 0);
               const returnedCopies = copies.filter((detail) => detail.detail_isreturned);
               const borrowedCopies = copies.filter((detail) => !detail.detail_isreturned);
+              const groupStatus = borrowing.borrowing_status === "pending"
+                ? "Menunggu"
+                : borrowedCopies.length === 0
+                  ? "Dikembalikan"
+                  : returnedCopies.length > 0
+                    ? "Sebagian kembali"
+                    : "Dipinjam";
+              const groupStatusColor = groupStatus === "Menunggu"
+                ? palette.warningText
+                : groupStatus === "Dikembalikan"
+                  ? palette.successText
+                  : palette.primary;
+              const groupStatusBg = groupStatus === "Menunggu"
+                ? palette.warningBackground
+                : groupStatus === "Dikembalikan"
+                  ? palette.successBackground
+                  : palette.surface;
               const borrowedDates = summarizeByDate(borrowedCopies, (detail) => detail.detail_borrowed_at ?? borrowing.borrowing_approved_at);
               const returnedDates = summarizeByDate(returnedCopies, (detail) => detail.detail_returned_at);
               return <View key={key} style={{ flexDirection: "row", gap: 12, padding: 10, borderRadius: 14, backgroundColor: palette.primaryLight }}>
                 <BookCover image={group.book?.book_img ?? ""} style={{ width: 58, height: 78, borderRadius: 8 }} />
                 <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: 5 }}>
-                  <Text style={{ color: palette.navy, fontWeight: "800" }} numberOfLines={2}>{group.book?.book_name ?? "Buku"}</Text>
+                  <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 6 }}>
+                    <Text style={{ color: palette.navy, fontWeight: "800", flex: 1 }} numberOfLines={2}>{group.book?.book_name ?? "Buku"}</Text>
+                    <View style={[appStyles.pill, { backgroundColor: groupStatusBg, paddingHorizontal: 8, paddingVertical: 4 }]}>
+                      <Text style={[appStyles.pillText, { color: groupStatusColor, fontSize: 10 }]}>{groupStatus}</Text>
+                    </View>
+                  </View>
                   <Text style={appStyles.muted}>{bookCountLabel(totalCopies)}</Text>
                   {borrowing.borrowing_status === "pending" ? <Text style={appStyles.muted}>Menunggu konfirmasi admin</Text> : null}
                   {borrowing.borrowing_status !== "pending" ? borrowedDates.map(({ date, count }) => <Text key={`borrowed-${date}`} style={appStyles.muted}>{bookCountLabel(count)} dipinjam sejak {date}</Text>) : null}
-                  {returnedDates.map(({ date, count }) => <Text key={`returned-${date}`} style={appStyles.muted}>{bookCountLabel(count)} dikembalikan: {date}</Text>)}
+                  {returnedDates.map(({ date, count }) => <Text key={`returned-${date}`} style={[appStyles.muted, { color: "#000000" }]}>{bookCountLabel(count)} dikembalikan: {date}</Text>)}
                 </View>
               </View>;
             })}

@@ -1,9 +1,9 @@
-import { getDashboardCounts } from "@/features/admin/admin-service";
-import { useAuth } from "@/features/auth/AuthProvider";
 import { ErrorState, LoadingState } from "@/components/Feedback";
 import { Page } from "@/components/Page";
 import { appStyles } from "@/constants/app-styles";
 import { palette } from "@/constants/theme";
+import { getDashboardCounts } from "@/features/admin/admin-service";
+import { useAuth } from "@/features/auth/AuthProvider";
 import { useCallback, useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
@@ -33,10 +33,9 @@ const AdminDashboard = () => {
       <View style={appStyles.sectionRow}>
         <View style={{ flex: 1, gap: 5 }}>
           <Text style={{ color: palette.primary, fontSize: 13, fontWeight: "800", letterSpacing: 0.8 }}>
-            PANEL PERPUSTAKAAN
+            PUSTAKAONE
           </Text>
           <Text style={appStyles.title}>Selamat datang, {profile?.firstname}.</Text>
-          <Text style={appStyles.subtitle}>Berikut kondisi koleksi dan layanan hari ini.</Text>
         </View>
       </View>
 
